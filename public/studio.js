@@ -179,13 +179,19 @@ function draw() {
   $("main").innerHTML =
     `<div class="trail"><a href="${parent ? "#" + parent : mobile ? "/mobile" : "/"}">${I("arrow-left")} ${parent === "dewu" ? "多智能体平台" : parent ? "AIGC 营销平台" : "工作台概览"}</a> / ${names[page]}</div>
  <div class="row wrap"><h1>${names[page]}</h1>${page < 7 ? badge(status[page]) : ""}<div class="space"></div>${page !== 8 ? jump(8, "任务中心") : button("重置全部演示", "reset", "outline")}</div>
- <p>${scenes[page]?.[3] || (page === 7 ? "输入周报、记忆或排障问题，查看关联任务。回答由本地规则生成。" : "跟踪两个项目的处理进度，点击任务返回对应步骤。")}</p>
+ <p>${scenes[page]?.[3] || (page === 7 ? "输入周报、记忆或排障问题，查看关联任务。也可以请助手起草一段酒店推广文案。" : "跟踪两个项目的处理进度，点击任务返回对应步骤。")}</p>
  ${!storageOK ? "<p>浏览器禁用了本地存储，刷新后进度将丢失。</p>" : ""}
  ${notice ? `<div class="note" role="status">${safe(notice)}</div>` : ""}
  <div class="workspace">${views[page]()}</div>
  <details class="logs" ${page === 8 ? "open" : ""}><summary>操作记录 · ${log.length}</summary>${log.map((x) => `<div><time>${safe(x.time)}</time>　${names[x.page]}　${safe(x.text)}</div>`).join("") || "<em>完成操作后，记录会显示在这里。</em>"}</details>
- <em>本地模拟 · 数据仅保存在当前浏览器中</em>`;
+ <em>演示数据 · 进度保存在当前浏览器中</em>`;
   const stream = $(".stream");
+  if (stream && requests.get(s.chats[s.chat])?.busy)
+    document
+      .querySelectorAll(
+        'form[data-form="ask"] input,[data-act^="ask "],[data-act^="mode "]',
+      )
+      .forEach((b) => (b.disabled = true));
   if (stream) stream.scrollTop = stream.scrollHeight;
 }
 function report() {
@@ -419,14 +425,15 @@ function inbox() {
     ) +
     panel(
       safe(chat.title),
-      `<div class="stream">${
-        chat.messages
-          .map((m) => {
-            const [answer, i] = typeof m === "string" ? reply(m) : m.answer;
-            return `<div class="mine">${safe(m.q || m)}</div><div class="assistant"><b>zf 助手</b><br>${safe(answer)}${i >= 0 ? jump(i, titles()[i]) : ""}</div>`;
-          })
-          .join("") || "<p>选择快捷问题，或输入你想查询的内容。</p>"
-      }</div><div class="row wrap">${["本周转化率", "周报偏好", "订单同步排障"].map((t, i) => button(t, "ask " + i, "outline")).join("")}</div>${form("ask", '<input name="q" required maxlength="300" placeholder="输入问题…" aria-label="输入问题">' + submit("发送"))}`,
+      modeBar(chat) +
+        `<div class="stream">${
+          chat.messages
+            .map((m) => {
+              const [answer, i] = typeof m === "string" ? reply(m) : m.answer;
+              return `<div class="mine">${safe(m.q || m)}</div><div class="assistant"><b>${m.ai ? "DeepSeek · Flash" : "zf 助手 · 本地"}</b><br><span class="answer">${safe(answer)}</span>${i >= 0 ? jump(i, titles()[i]) : ""}</div>`;
+            })
+            .join("") || "<p>选择快捷问题，或输入你想查询的内容。</p>"
+        }${pendingView(chat)}</div><div class="row wrap">${["本周转化率", "周报偏好", "订单同步排障"].map((t, i) => button(t, "ask " + i, "outline")).join("")}</div>${form("ask", '<input name="q" required maxlength="300" placeholder="输入问题…" aria-label="输入问题">' + (requests.get(chat)?.busy ? '<button class="action" disabled>生成中</button>' : submit("发送")))}`,
     )
   );
 }
@@ -456,12 +463,93 @@ function download(name, text) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function ask(q) {
-  if (!q.trim()) return;
+const localServer =
+  location.protocol === "http:" &&
+  ["localhost", "127.0.0.1"].includes(location.hostname) &&
+  !location.pathname.endsWith(".html");
+let online =
+  localServer && new URLSearchParams(location.search).get("deepseek") === "1";
+const requests = new WeakMap();
+function modeBar(chat) {
+  if (!localServer)
+    return "<em>离线演示 · 运行 start-deepseek.bat 可使用 DeepSeek</em>";
+  return (
+    choices(["本地演示", "DeepSeek"], "mode", Number(online)) +
+    (online
+      ? "<em>发送时会将问题、本会话最近 3 轮 AI 对话、周报摘要和任务状态提交给 DeepSeek，按账户用量计费。请勿输入敏感信息。</em>"
+      : "<em>当前使用本地预设回答，无需 API Key。</em>")
+  );
+}
+function pendingView(chat) {
+  const r = requests.get(chat);
+  if (!r) return "";
+  return (
+    '<div class="mine">' +
+    safe(r.q) +
+    '</div><div class="assistant" role="status">' +
+    (r.error
+      ? safe(r.error) + button("重新发送", "retryChat", "outline")
+      : "DeepSeek 正在生成回复…") +
+    "</div>"
+  );
+}
+async function ask(q) {
+  q = q.trim();
   const chat = state.chats[state.chat];
+  if (!q || requests.get(chat)?.busy) return;
   if (!chat.messages.length) chat.title = q.slice(0, 15);
-  chat.messages.push({ q, answer: reply(q) });
-  save("已收到助手回复");
+  if (!online) {
+    requests.delete(chat);
+    chat.messages.push({ q, answer: reply(q) });
+    save("已收到本地回复");
+    return;
+  }
+  const turns = chat.messages
+    .filter((m) => m.ai)
+    .slice(-3)
+    .flatMap((m) => [m.q, m.answer[0].slice(0, 2500)]);
+  const snapshot = [
+    reportSummary(),
+    "周报格式：" + state.pref,
+    ...statuses().map((t, i) => titles()[i] + "：" + t),
+  ].join("\n");
+  const request = { q, busy: true };
+  requests.set(chat, request);
+  const linkIndex = reply(q)[1];
+  notice = "";
+  draw();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 42000);
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ turns: [...turns, q], snapshot }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.answer) {
+      request.error = data.error || "请求失败，请检查本地服务。";
+      return;
+    }
+    chat.messages.push({ q, answer: [data.answer, linkIndex], ai: true });
+    requests.delete(chat);
+    if (state.chats.includes(chat)) {
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        storageOK = false;
+      }
+    }
+  } catch {
+    request.error = ctrl.signal.aborted
+      ? "请求超时，请重试。"
+      : "连接失败，请确认已启动 DeepSeek 本地服务。";
+  } finally {
+    request.busy = false;
+    clearTimeout(timer);
+    if (page === 7 && state.chats[state.chat] === chat) draw();
+  }
 }
 document.addEventListener("submit", (e) => {
   const f = e.target,
@@ -528,6 +616,14 @@ document.addEventListener("click", (e) => {
     s = state;
   let msg = "";
   switch (op) {
+    case "mode":
+      online = localServer && i === 1;
+      if (!online) requests.delete(s.chats[s.chat]);
+      draw();
+      return;
+    case "retryChat":
+      ask(requests.get(s.chats[s.chat]).q);
+      return;
     case "go":
       demo(i);
       return;

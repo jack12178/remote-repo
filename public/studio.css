@@ -344,3 +344,13 @@ form[data-form="ask"] button {
     border-top: 1px solid var(--line);
   }
 }
+.answer {
+  white-space: pre-wrap;
+}
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.studio .selects + em {
+  margin: 10px 0;
+}

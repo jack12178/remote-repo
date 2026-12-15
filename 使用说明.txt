@@ -1,0 +1,12 @@
+zf · 郑福的 AI 工作台
+
+1. 请先完整解压压缩包。Windows 电脑需要安装 Python 3.9 或更高版本，无需安装第三方库。
+2. 用记事本打开 DeepSeek配置.txt。若从源码下载，请先复制 DeepSeek配置模板.txt 并命名为 DeepSeek配置.txt。
+3. 在 DEEPSEEK_API_KEY= 后面粘贴自己的 DeepSeek API Key，不加引号，保存为 UTF-8。
+4. 双击 start-deepseek.bat。浏览器将打开会话收件箱，保留启动窗口即可。
+5. 点击“本周转化率”，或输入“请根据当前工作台数据写一份简短周报”。带有 DeepSeek · Flash 的新回复来自模型。初始示例消息使用本地规则。
+6. 关闭启动窗口即可停止本地服务。修改配置后需要重启。
+
+使用 DeepSeek 会按账户用量计费，并发送问题、当前会话最近三轮 AI 对话和演示数据摘要。请勿输入敏感信息。
+密钥以明文保存在本机，不要把填好的配置文件或整个文件夹上传、截图或分享。请勿把配置放入 public 目录。
+在其他系统中可运行 python3 preview.py --deepseek --open。
