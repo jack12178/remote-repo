@@ -19,7 +19,7 @@
 
 ## 本地预览
 
-在本分支根目录运行 `python3 preview.py`，打开 http://127.0.0.1:8080/ 。无需安装依赖。移动版位于 `/mobile`，个人介绍位于 `/about`。
+在本分支根目录运行 `python3 preview.py`，打开 http://127.0.0.1:18761/ 。无需安装依赖。移动版位于 `/mobile`，个人介绍位于 `/about`。
 
 <img src="docs/mobile.png" width="350" alt="手机工作台">
 
