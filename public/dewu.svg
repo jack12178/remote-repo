@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 240">
+<defs>
+<linearGradient id="a" x2=".85" y2=".5"><stop stop-color="#9cf9ed"/><stop offset=".52" stop-color="#31c6bd"/><stop offset="1" stop-color="#078886"/></linearGradient>
+<linearGradient id="b" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#65e4db"/></linearGradient>
+<g id="block"><path fill="url(#a)" d="M51 106V90h162v16q0 5-8 10l-63 36q-10 6-20 0l-63-36q-8-5-8-10"/><path fill="url(#b)" stroke="white" stroke-width="2" d="M59 81l63-36q10-6 20 0l63 36q16 9 0 18l-63 36q-10 6-20 0L59 99q-16-9 0-18"/></g></defs>
+<g stroke="#60bcb5" fill="none" opacity=".6"><path d="M0 206l260-150M0 176L260 26M32 240l228-132M95 240l165-96M0 65l260 150M0 106l232 134M40 45l220 127M0 145l164 95" stroke-dasharray="3 4"/></g>
+<use href="#block" y="57" opacity=".5"/><use href="#block" y="30" opacity=".85"/><use href="#block"/>
+<g transform="translate(132 89) scale(1 .62) rotate(-30)" fill="#028a87"><path d="M0-44Q5-6 44 0Q5 6 0 44Q-5 6-44 0Q-5-6 0-44"/><path d="M31-48q2 16 17 18-15 2-17 18-2-16-17-18 15-2 17-18"/></g>
+<g fill="url(#a)" stroke="white"><circle cx="34" cy="133" r="9"/><circle cx="213" cy="49" r="12"/><circle cx="216" cy="170" r="7"/><circle cx="75" cy="47" r="5"/></g></svg>
