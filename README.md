@@ -2,6 +2,15 @@
 
 两段实习的交互演示。点击项目卡片进入对应工作台，或直接选择一个场景。所有流程都在浏览器本地模拟，未接入企业系统或真实模型。优化指标来自个人简历。
 
+**[下载单文件版 zf.html](https://github.com/jack12178/remote-repo/raw/refs/heads/zf-agent-studio/zf.html)** · 保存到电脑后用浏览器打开。图片、样式和脚本都已内嵌。会话和进度使用浏览器本地存储，不同设备间不共享。部分浏览器会限制本地文件的存储，遇到问题可用下方预览命令。
+
+## 建议体验顺序
+
+1. 进入「会话收件箱」，询问本周转化率。打开回复中的周报，补齐订单后下载周报。切换长期偏好，再次下载可比较表格与列表两种格式。
+2. 在「任务中止与续跑」点击中止。刷新后打开「任务中心」，筛选待处理任务，从检查点继续排障。
+3. 进入「视频工作区」，先重试早餐镜头。替换首镜素材，再保存第二镜的旁白修改。生成时可看到两镜重做、一镜复用。审核通过后下载分镜清单。
+4. 任务中心可查看操作记录，也可重置本浏览器中的演示数据。助手使用预设规则，视频工作区模拟分镜状态，不会合成或发布真实视频。
+
 ![桌面工作台](docs/desktop.png)
 
 ## 得物 · 企业级 Multi-Agent 平台
@@ -17,6 +26,13 @@
 - **素材检索**　切换湖景、早餐和亲子主题，比较素材排名。
 - **生图重试**　比较限流后退避重试和超时后查询原任务两种处理方式。
 
+## 工作区截图
+
+| 会话收件箱 | 任务中心 |
+| --- | --- |
+| ![会话收件箱](docs/inbox.png) | ![任务中心](docs/tasks.png) |
+| ![分镜编辑](docs/video.png) | ![素材选择](docs/assets.png) |
+
 ## 本地预览
 
 在本分支根目录运行 `python3 preview.py`，打开 http://127.0.0.1:18761/ 。无需安装依赖。移动版位于 `/mobile`，个人介绍位于 `/about`。
@@ -24,3 +40,15 @@
 <img src="docs/mobile.png" width="350" alt="手机工作台">
 
 静态文件位于 `public`，无需构建。图标使用 Lucide，许可见 [lucide-license.txt](public/lucide-license.txt)。
+
+
+修改 public 后运行 `python3 offline.py` 更新单文件版。回归测试使用 Python Playwright 与 /usr/bin/chromium。在项目根目录启动预览后，另开终端执行 `python3 tests/workflows.py` 和 `python3 tests/standalone.py`。后者用本地请求拦截加载打包文件，检查单文件导航与分镜审核。
+
+演示照片来自 [Unsplash](https://unsplash.com/license)，仅作场景示意。原图来源如下。
+
+- [图片 1470770841072-f978cf4d019e](https://images.unsplash.com/photo-1470770841072-f978cf4d019e)
+- [图片 1533089860892-a7c6f0a88666](https://images.unsplash.com/photo-1533089860892-a7c6f0a88666)
+- [图片 1542314831-068cd1dbfeeb](https://images.unsplash.com/photo-1542314831-068cd1dbfeeb)
+- [图片 1564501049412-61c2a3083791](https://images.unsplash.com/photo-1564501049412-61c2a3083791)
+- [图片 1566073771259-6a8506099945](https://images.unsplash.com/photo-1566073771259-6a8506099945)
+- [图片 1611892440504-42a792e24d32](https://images.unsplash.com/photo-1611892440504-42a792e24d32)
