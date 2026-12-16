@@ -1,0 +1,14 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "127.0.0.1:${ZF_PORT:-18762}:8000"
+    environment:
+      ZF_INVITE: ${ZF_INVITE:-}
+      ZF_SECURE: ${ZF_SECURE:-0}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - studio-data:/data
+    restart: unless-stopped
+volumes:
+  studio-data:

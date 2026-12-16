@@ -1,8 +1,42 @@
 # zf · 郑福的 AI 工作台
 
-把两段实习中遇到的问题写成一套可在浏览器运行的个人项目。两条业务线各有独立 JavaScript 源码，共用页面、任务中心和本地存储。使用模拟业务数据，不含企业内部代码或真实客户信息。
+**[下载完整源码 ZIP](https://github.com/jack12178/remote-repo/archive/refs/heads/zf-agent-studio.zip)** · [前端](web/) · [后端](backend/main.py) · [数据库](backend/schema.sql) · [视频任务](backend/video.py) · [部署指南](guides/deploy.md) · [验收测试](tests/fullstack.py)
 
-**[得物源码](public/dewu.js) · [携程源码](public/ctrip.js) · [页面交互](public/studio.js) · [单元测试](tests/domain.test.js) · [下载完整项目](https://github.com/jack12178/remote-repo/archive/refs/heads/zf-agent-studio.zip)**
+一个可自托管的个人项目，取材于得物企业助手与携程内容生产两个实习场景。使用 Python、FastAPI、SQLite、原生 JavaScript 和 FFmpeg。支持多人分别注册、保存各自的周报和制作短片。项目独立编写，未接入企业内部平台。
+
+![工作台登录](guides/server-login.png)
+
+## 快速启动全栈版
+
+安装 Docker Desktop 或 Docker Engine 与 Compose v2，启动 Docker。下载 ZIP 并完整解压，在包含 `compose.yaml` 的目录打开终端，运行第三行即可。也可用 Git 从头开始。
+
+```bash
+git clone --branch zf-agent-studio --single-branch https://github.com/jack12178/remote-repo.git
+cd remote-repo
+docker compose up -d --build
+```
+
+打开 [本机工作台](http://127.0.0.1:18762/)，点击 **首次使用，创建账号**。默认只监听本机，无需 API Key。第一次构建需要联网下载镜像和依赖。服务状态见 [健康检查](http://127.0.0.1:18762/api/health)，接口文档见 [OpenAPI](http://127.0.0.1:18762/api/docs)。停止时运行 `docker compose stop`。
+
+| 运营周报 | 酒店短片 |
+| --- | --- |
+| ![运营周报](guides/server-report.png) | ![酒店短片](guides/server-story.png) |
+
+1. **得物场景**　录入一周触达人数，先将成交人数留空，保存后显示待补。点击编辑并输入 0，再保存，检查转化率变为 0.0%。切换表格或列表偏好，生成最近四周摘要或下载 CSV。支持选配 DeepSeek 分析。
+2. **携程场景**　搜索素材，指定要替换的镜头，修改字幕并提交。后台将三张图合成为 15 秒 720p 无声短片。打开任务记录，可中止、续跑、播放和下载 MP4 或 SRT。复制任务只改字幕时，已缓存的画面可全部复用。
+3. **持久化**　关闭浏览器后任务仍运行。SQLite、片段缓存和成片写入 Docker 数据卷。重启后登录同一账号即可查看。
+
+全栈版使用手动录入的周数据和内置图片。视频由图片拼接而成，字幕是可切换轨道，部分浏览器需另行载入 SRT。没有接入真实订单库、地图服务或生成式视频模型。更丰富的模拟交互可从登录页的「免登录体验演示」进入。
+
+## 版本选择
+
+| 入口 | 运行方式 | 保存位置 |
+| --- | --- | --- |
+| 全栈工作台 | Docker 或 [Python 本地运行](guides/deploy.md) | 服务端数据库和文件 |
+| GitHub Pages、zf.html | 静态演示，含七个模拟场景 | 浏览器 |
+| zf-deepseek.zip | 旧版 Windows 演示和本机对话代理 | 浏览器 |
+
+## 静态演示源码
 
 | 项目 | 从这里读代码 | 可以复现的行为 |
 | --- | --- | --- |

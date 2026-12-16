@@ -1,0 +1,23 @@
+services:
+  studio:
+    environment:
+      ZF_SECURE: "1"
+      ZF_INVITE: ${ZF_INVITE:?请先在 .env 中配置注册邀请码}
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?请先在 .env 中填写域名}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      studio:
+        condition: service_healthy
+volumes:
+  caddy-data:
+  caddy-config:
