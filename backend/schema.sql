@@ -24,3 +24,41 @@ CREATE TABLE IF NOT EXISTS jobs(
 );
 CREATE INDEX IF NOT EXISTS job_queue ON jobs(status,created);
 CREATE INDEX IF NOT EXISTS history ON messages(user,id);
+CREATE TABLE IF NOT EXISTS knowledge(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,user INTEGER NOT NULL REFERENCES users,
+ kind TEXT NOT NULL, topic TEXT NOT NULL, content TEXT NOT NULL,
+ fingerprint TEXT NOT NULL, active INTEGER DEFAULT 1, created INTEGER DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS knowledge_user ON knowledge(user,active,topic);
+CREATE TABLE IF NOT EXISTS plans(
+ id TEXT PRIMARY KEY,user INTEGER NOT NULL REFERENCES users,kind TEXT NOT NULL,
+ label TEXT NOT NULL, payload TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'queued',
+ priority INTEGER NOT NULL DEFAULT 0, step INTEGER DEFAULT 0, result TEXT DEFAULT '{}',
+ attempt INTEGER DEFAULT 0, due INTEGER DEFAULT 0, generation INTEGER DEFAULT 0,
+ created INTEGER DEFAULT (unixepoch()), run_key TEXT NOT NULL, UNIQUE(user,run_key)
+);
+CREATE TABLE IF NOT EXISTS events(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,user INTEGER NOT NULL, task TEXT NOT NULL,
+ channel TEXT NOT NULL, message TEXT NOT NULL, created INTEGER DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS event_stream ON events(user,seq);
+CREATE TABLE IF NOT EXISTS materials(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,user INTEGER NOT NULL REFERENCES users,
+ name TEXT NOT NULL,tags TEXT NOT NULL,quality INTEGER NOT NULL,digest TEXT NOT NULL,
+ revision INTEGER DEFAULT 1, UNIQUE(user,digest)
+);
+CREATE TABLE IF NOT EXISTS itineraries(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,user INTEGER NOT NULL REFERENCES users,
+ name TEXT NOT NULL,route TEXT NOT NULL,created INTEGER DEFAULT (unixepoch())
+);
+CREATE TRIGGER IF NOT EXISTS movie_created AFTER INSERT ON jobs BEGIN
+ INSERT INTO events(user,task,channel,message) VALUES(new.user,new.id,'video','视频进入队列');
+END;
+CREATE TRIGGER IF NOT EXISTS movie_changed AFTER UPDATE ON jobs
+WHEN new.status<>old.status OR new.progress<>old.progress BEGIN
+ INSERT INTO events(user,task,channel,message) VALUES(new.user,new.id,'video',new.status || ' · ' || new.progress || '/3');
+END;
+CREATE TABLE IF NOT EXISTS channels (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER NOT NULL REFERENCES users,
+ title TEXT NOT NULL,created INTEGER DEFAULT (unixepoch())
+);

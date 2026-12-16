@@ -5,16 +5,15 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const view = $("#view"),
-  names = [
-    "湖畔晨光",
-    "双人早餐",
-    "泳池夜景",
-    "亲子泳池",
-    "水上别墅",
-    "暖阳客房",
-  ];
-const sections = ["运营周报", "酒店短片", "任务记录"];
+const view = $("#view");
+const sections = [
+  "运营周报",
+  "酒店短片",
+  "任务记录",
+  "知识记忆",
+  "旅游攻略",
+  "执行记录",
+];
 let data,
   tab = 0,
   poll,
@@ -54,6 +53,10 @@ function button(text, action, cls = "quiet") {
   return `<button type="button" class="${cls}" data-do="${action}">${text}</button>`;
 }
 async function login(register = false) {
+  stream?.close();
+  channelId = 0;
+  images = [0, 5, 1];
+  results = [];
   clearTimeout(poll);
   version++;
   $("#who").innerHTML = "";
@@ -98,11 +101,11 @@ function reports() {
  <div class="scroll"><table><thead><tr><th>周次</th><th>触达</th><th>成交</th><th>转化率</th><th></th></tr></thead><tbody>
  ${data.reports.map((r, i) => `<tr><td>${r.week}</td><td>${r.reach}</td><td>${r.orders ?? "—"}</td><td><span class="badge">${r.rate}</span></td><td>${button("编辑", "edit " + i)}</td></tr>`).join("")}</tbody></table></div>
  ${data.reports.length ? "" : '<p class="hint">还没有周报。保存第一周数据后，转化率将在这里显示。</p>'}</article></div>
- <article class="block"><div class="row"><h2>周报助手</h2><div class="right">长期偏好　${["表格", "列表"].map((v) => button(v, "style " + v, v === data.user.preference ? "" : "quiet")).join(" ")}</div></div>
- <div id="messages">${data.messages.map((m) => `<small>${esc(m.model)}　·　${esc(m.question)}</small><div class="answer">${esc(m.answer)}</div>`).join("")}</div>
+ ${importForm()}<article class="block"><div class="row"><h2>周报助手</h2><div class="right">长期偏好　${["表格", "列表"].map((v) => button(v, "style " + v, v === data.user.preference ? "" : "quiet")).join(" ")}</div></div>
+ ${bar()}<div id="messages">${data.messages.map((m) => `<small>${esc(m.model)}　·　${esc(m.question)}</small><div class="answer">${esc(m.answer)}</div>`).join("")}</div>
  <form id="question"><div class="row"><label>处理方式<select name="model"><option>本地汇总</option>${data.ai ? "<option>DeepSeek</option>" : ""}</select></label>
  <label style="flex:4">周报请求<input name="question" value="请总结最近四周的转化表现，标出缺失数据" required maxlength="300"></label><button>生成周报</button></div></form>
- <small>本地汇总按偏好列出最近四周数据。${data.ai ? "选择 DeepSeek 将发送问题、四周数据和最近三轮 AI 对话，并按用量计费。" : "管理员配置 DeepSeek 后可使用 AI 分析。"}</small></article>`;
+ <small>本地汇总按偏好列出最近四周数据。${data.ai ? "选择 DeepSeek 将发送问题、四周数据、召回记录和最近三轮 AI 对话，并按用量计费。" : "管理员配置 DeepSeek 后可使用 AI 分析。"}</small></article>`;
 }
 function video(job) {
   images = job ? job.shots.map((s) => s.image) : [0, 5, 1];
@@ -115,22 +118,13 @@ function video(job) {
       ];
   return `<h1>酒店短片</h1><p>携程 · 内容制作　/　三个 5 秒镜头，输出 720p MP4 和 SRT 字幕。仅使用素材库图片，成片无声。</p>
  <article><form id="story"><label>短片名称<input name="title" maxlength="60" required value="${esc(job?.title || "湖畔假日酒店")}"></label>
- <div class="shots">${images.map((id, i) => `<label>镜头 0${i + 1}　·　${i * 5}–${i * 5 + 5} 秒<img id="shot${i}" src="${data.images[id]}" alt=""><input name="line${i}" required maxlength="80" value="${esc(lines[i])}"></label>`).join("")}</div>
- <button>提交合成任务</button></form></article>
- <article><div class="row"><h2>素材库</h2><label>替换位置<select id="target"><option value="0">镜头 01</option><option value="1">镜头 02</option><option value="2">镜头 03</option></select></label>
+ <div class="shots">${images.map((id, i) => `<label>镜头 0${i + 1}　·　${i * 5}–${i * 5 + 5} 秒<img id="shot${i}" src="${img(id)}" alt=""><input name="line${i}" required maxlength="80" value="${esc(lines[i])}"></label>`).join("")}</div>
+ <div class="row"><button>提交合成任务</button>${button("本地分镜草稿", "draft 0")}${data.ai ? button("DeepSeek 写分镜", "draft 1") : ""}</div><small>生成草稿将替换三条字幕，可继续手动修改。${data.ai ? "使用 DeepSeek 会发送标题、素材名称和标签，按用量计费。" : ""}</small></form></article>
+ ${mediaForm()}<article><div class="row"><h2>素材库</h2><label>替换位置<select id="target"><option value="0">镜头 01</option><option value="1">镜头 02</option><option value="2">镜头 03</option></select></label>
  <label>主题<select id="theme"><option>湖景</option><option>早餐</option><option>亲子</option></select></label><label>搜索<input type="search" id="query" placeholder="泳池 夜景"></label></div><div id="gallery" class="gallery"></div></article>`;
 }
 function gallery() {
-  const matches = Ctrip.rank($("#theme").selectedIndex, $("#query").value);
-  $("#gallery").innerHTML =
-    matches
-      .map(({ i, n }) =>
-        button(
-          `<img src="${data.images[i]}" alt="">${names[i]} · ${n} 分`,
-          "pick " + i,
-        ),
-      )
-      .join("") || "暂无匹配素材";
+  return assetSearch();
 }
 const statusNames = {
   queued: "排队中",
@@ -160,7 +154,7 @@ function watch() {
   if (data.jobs.some((j) => ["queued", "running"].includes(j.status)))
     poll = setTimeout(async () => {
       try {
-        const fresh = await api("workspace");
+        const fresh = await api("workspace?channel=" + channelId);
         if (version !== expected) return;
         data = fresh;
         $("#jobs").innerHTML = jobs();
@@ -171,10 +165,17 @@ function watch() {
     }, 1000);
 }
 function show(i = 0, job) {
+  stream?.close();
+  stream = null;
   version++;
   clearTimeout(poll);
   tab = i;
   header();
+  if (i >= 3) {
+    view.innerHTML = [memoryPage, tripPage, runPage][i - 3]();
+    if (i === 5) listen();
+    return;
+  }
   view.innerHTML =
     i === 0
       ? reports()
@@ -190,18 +191,19 @@ function show(i = 0, job) {
   if (i === 0) $("#messages").scrollTop = $("#messages").scrollHeight;
 }
 async function refresh(i) {
-  data = await api("workspace");
+  data = await api("workspace?channel=" + channelId);
   show(i);
 }
 document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target,
-    b = f.querySelector("button"),
+    b = e.submitter || f.querySelector("button"),
     d = Object.fromEntries(new FormData(f)),
     origin = version;
   notice("");
   b.disabled = true;
   try {
+    if (await featureSubmit(f, d)) return;
     if (f.id === "auth") {
       await api("auth/" + f.dataset.mode, d);
       await refresh(0);
@@ -218,6 +220,7 @@ document.addEventListener("submit", async (e) => {
       await api("assistant", {
         question: d.question,
         ai: d.model === "DeepSeek",
+        channel: channelId,
       });
     }
     if (f.id === "story")
@@ -243,6 +246,7 @@ document.addEventListener("click", async (e) => {
     i = Number(arg);
   notice("");
   try {
+    await featureClick(op, i, el);
     if (op === "register" || op === "login")
       return await login(op === "register");
     if (op === "logout") {
@@ -278,8 +282,14 @@ document.addEventListener("click", async (e) => {
     if (op === "pick") {
       const j = +$("#target").value;
       images[j] = i;
-      $("#shot" + j).src = data.images[i];
-      notice("镜头 " + (j + 1) + " 已换为" + names[i], true);
+      $("#shot" + j).src = img(i);
+      notice(
+        "镜头 " +
+          (j + 1) +
+          " 已换为" +
+          data.catalog.find((r) => r.id === i)?.name,
+        true,
+      );
     }
     if (op === "copy") return show(1, data.jobs[i]);
     if (op === "play")

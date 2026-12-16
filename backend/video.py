@@ -6,25 +6,51 @@ import logging
 import os
 import shutil
 import subprocess
+import time
 from threading import Event
 
-from .store import DATA, PHOTOS, db
+from .store import DATA, db
+from .travel import image_path
 
 stop = Event()
 
 
-def ffmpeg(*args):
+class InterruptedRender(Exception):
+    pass
+
+
+def ffmpeg(job, *args):
     binary = shutil.which("ffmpeg")
     if not binary:
         from imageio_ffmpeg import get_ffmpeg_exe
 
         binary = get_ffmpeg_exe()
-    subprocess.run(
-        [binary, "-nostdin", "-v", "error", "-y", *map(str, args)],
-        check=True,
-        timeout=60,
-        stdout=subprocess.DEVNULL,
-    )
+    command = [binary, "-nostdin", "-v", "error", "-y", *map(str, args)]
+    deadline = time.monotonic() + 60
+    with subprocess.Popen(command, stdout=subprocess.DEVNULL) as process:
+        try:
+            while True:
+                try:
+                    code = process.wait(timeout=0.25)
+                    if code:
+                        raise subprocess.CalledProcessError(code, command)
+                    return
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() > deadline:
+                        raise
+                    with db() as con:
+                        if (
+                            stop.is_set()
+                            or not con.execute(
+                                "SELECT 1 FROM jobs WHERE id=? AND status='running'",
+                                (job,),
+                            ).fetchone()
+                        ):
+                            raise InterruptedRender
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
 
 
 def captions(shots):
@@ -62,7 +88,7 @@ def render(row):
     for i, shot in enumerate(shots):
         if not checkpoint(job, i, reused):
             return
-        image = PHOTOS[shot["image"]]
+        image = image_path(row["user"], shot["image"])
         # Captions are muxed separately. Text edits never invalidate image clips.
         digest = hashlib.sha256(b"720p-25fps-5s-v1" + image.read_bytes()).hexdigest()
         clip = cache / (digest + ".mp4")
@@ -71,6 +97,7 @@ def render(row):
         else:
             tmp = cache / "partial.mp4"
             ffmpeg(
+                job,
                 "-loop",
                 "1",
                 "-framerate",
@@ -99,6 +126,7 @@ def render(row):
     index.write_text("\n".join(clips), encoding="utf8")
     subtitle.write_text(captions(shots), encoding="utf8")
     ffmpeg(
+        job,
         "-f",
         "concat",
         "-safe",
@@ -148,6 +176,8 @@ def worker():
             continue
         try:
             render(row)
+        except InterruptedRender:
+            continue
         except Exception:
             logging.exception("Render failed for %s", row["id"])
             with db() as con:

@@ -393,3 +393,116 @@ video {
     font-size: 23px;
   }
 }
+textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #cbd4ea;
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 6px;
+}
+summary {
+  cursor: pointer;
+  font-size: 16px;
+  color: #3438a4;
+  font-weight: 650;
+}
+details[open] summary {
+  margin-bottom: 14px;
+}
+.route-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.runs {
+  grid-template-columns: 1.4fr 1fr;
+}
+.thumb {
+  width: 100px;
+  border-radius: 8px;
+}
+.warn {
+  color: #a34710;
+}
+.job,
+.answer,
+#who {
+  overflow-wrap: anywhere;
+}
+.gallery button {
+  width: 100%;
+}
+.gallery div,
+.grid > *,
+.route-row > * {
+  min-width: 0;
+}
+.gallery summary {
+  font-size: 13px;
+  margin-top: 6px;
+}
+#events,
+#plans {
+  max-height: 68vh;
+  overflow: auto;
+}
+#channel {
+  max-width: 210px;
+}
+#channelForm {
+  flex: 1;
+}
+#channelForm input {
+  flex: 1;
+  min-width: 100px;
+}
+nav button {
+  padding: 9px 11px;
+}
+@media (max-width: 950px) {
+  nav {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 10px;
+  }
+  header > div {
+    padding-top: 12px;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  .runs {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 650px) {
+  .route-row {
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #ddd;
+    padding-block: 10px;
+  }
+  .route-row input {
+    min-width: 0;
+  }
+  .row label {
+    min-width: 120px;
+  }
+  #channelForm {
+    flex-basis: 100%;
+  }
+  #channelForm button {
+    white-space: nowrap;
+  }
+  nav button {
+    padding: 8px 3px;
+  }
+  #who {
+    max-width: 100%;
+  }
+}

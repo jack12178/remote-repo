@@ -24,5 +24,10 @@ def initialize():
     DATA.mkdir(parents=True, exist_ok=True)
     with db() as con:
         con.executescript((ROOT / "backend/schema.sql").read_text(encoding="utf8"))
+        if "channel" not in {
+            r["name"] for r in con.execute("PRAGMA table_info(messages)")
+        }:
+            con.execute("ALTER TABLE messages ADD COLUMN channel INTEGER DEFAULT 0")
+        con.execute("UPDATE plans SET state='queued' WHERE state='running'")
         con.execute("UPDATE jobs SET status='queued' WHERE status='running'")
         con.execute("DELETE FROM sessions WHERE expires < unixepoch()")
