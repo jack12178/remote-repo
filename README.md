@@ -1,6 +1,48 @@
 # zf · 郑福的 AI 工作台
 
-两段实习的交互演示。点击项目卡片进入对应工作台，或直接选择一个场景。业务数据为本地模拟，会话收件箱可选用 DeepSeek。优化指标来自个人简历。
+把两段实习中遇到的问题写成一套可在浏览器运行的个人项目。两条业务线各有独立 JavaScript 源码，共用页面、任务中心和本地存储。使用模拟业务数据，不含企业内部代码或真实客户信息。
+
+**[得物源码](public/dewu.js) · [携程源码](public/ctrip.js) · [页面交互](public/studio.js) · [单元测试](tests/domain.test.js) · [下载完整项目](https://github.com/jack12178/remote-repo/archive/refs/heads/zf-agent-studio.zip)**
+
+| 项目 | 从这里读代码 | 可以复现的行为 |
+| --- | --- | --- |
+| 得物 · 企业助手 | `Dewu.weekly` | 区分未到、跨周、零成交、空分母，校验成交数 |
+| 得物 · 长期记忆 | `Dewu.preference` | 输入「周报请用列表」，识别重复表达，含混输入保留原值 |
+| 得物 · 排障任务 | `Dewu.advance` | 取消、从检查点续跑，按执行编号忽略旧任务回调 |
+| 携程 · 素材检索 | `Ctrip.rank` | 相关度和画质按 7 比 3 加权，搜索「泳池 夜景」筛选素材 |
+| 携程 · 分镜复用 | `Ctrip.pending`、`Ctrip.retry` | 比对图片、文案与时长，保留输入未变的成功镜头 |
+| 携程 · 字幕交付 | `Ctrip.subtitles` | 改旁白、重试并审核，下载可导入剪辑软件的 SRT 字幕 |
+
+这里实际实现了计算、规则判重、状态转换、检索排序、快照比较与文件导出。外部 CRM、ERP、日志、地图和视频生成服务均为模拟。简历中的优化指标描述实习工作，本项目未连接企业 Redis、Elasticsearch 或生产 Agent 集群。
+
+## GitHub Pages 部署
+
+本分支已包含可直接发布的 [docs](docs/) 静态文件，无需 Actions、构建命令或密钥。
+
+1. 仓库管理员打开 **Settings → Pages → Build and deployment**。
+2. Source 选 **Deploy from a branch**，分支选 **zf-agent-studio**，文件夹选 **/docs**，点击 **Save**。这是开启公开部署的步骤。
+3. 部署完成后以 Pages 面板显示的地址为准。以站点首页为起点，`#dewu` 和 `#ctrip` 直达两条业务线，`mobile/` 和 `about/` 可直接访问。路径兼容仓库名子目录。
+
+静态站只使用浏览器本地规则，不会向 DeepSeek 发送请求。请勿把 API Key 放进网页或提交到 Git。需要模型对话时，运行下方本地服务。
+
+## 从源码运行和验证
+
+在本分支根目录执行。开发时编辑 `public/` 内的文件，勿直接修改打包产物。
+
+```bash
+python3 preview.py                  # 开发预览 http://127.0.0.1:18761/
+```
+
+另开终端执行以下命令。业务测试使用 Node.js 18+ 内置测试框架。浏览器测试需要 Python Playwright 和 /usr/bin/chromium。
+
+```bash
+node --test tests/domain.test.js    # 两个业务模块的回归测试
+python3 offline.py                  # 更新 zf.html 与 docs 发布目录
+python3 tests/pages.py              # 在临时 /remote-repo/ 子目录测试打包版
+python3 tests/workflows.py          # 验证开发服务的页面及业务流程
+python3 tests/standalone.py         # 验证单文件版
+python3 package_demo.py             # 重新生成不含真实密钥的 Windows 包
+```
 
 ## DeepSeek 对话版
 

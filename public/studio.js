@@ -56,6 +56,22 @@ try {
 } catch {
   storageOK = false;
 }
+Ctrip.restore(state);
+function taskPlan() {
+  if (!state.plan) {
+    state.plan = Dewu.start();
+    if (state.trace) state.plan = Dewu.advance(state.plan, "stop");
+    if (state.trace === 2) state.plan = Dewu.advance(Dewu.advance(state.plan, "resume"), "finish");
+  }
+  return state.plan;
+}
+function setPreference(text) {
+  const result = Dewu.preference(state.pref,text);
+  state.pref = result.value;
+  state.mem.unshift(result.note);
+  state.mem.length = Math.min(30,state.mem.length);
+  return result.note;
+}
 const safe = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -142,10 +158,11 @@ function mountStudio() {
 }
 function reportSummary() {
   const s = state;
-  if (s.source === 1) return "ERP 订单未到，转化率待补。";
-  if (s.source === 3) return "订单来自上周，已暂停本周汇总。";
+  const result = Dewu.weekly(s.reach,s.source===1 ? null : s.buy, "current", s.source===3 ? "previous" : "current");
+  if (result.status === "waiting") return "ERP 订单未到，转化率待补。";
+  if (result.status === "stale") return "订单来自上周，已暂停本周汇总。";
   if (!s.reach) return "本周触达 0 人，转化率不适用。";
-  return `本周触达 ${s.reach} 人，成交 ${s.buy} 人，转化率 ${((100 * s.buy) / s.reach).toFixed(1)}%。`;
+  return `本周触达 ${s.reach} 人，成交 ${s.buy} 人，转化率 ${result.rate}。`;
 }
 function statuses() {
   const s = state;
@@ -242,7 +259,7 @@ function memory() {
   return (
     panel(
       "当前记忆",
-      `<div class="big">周报使用${s.pref}</div><p>来自运营周报会话 · 长期偏好</p>${["周报使用" + s.pref, "用" + s.pref + "展示周报", "周报改用" + (s.pref === "列表" ? "表格" : "列表")].map((t, i) => button(t + "　→", "mem " + i, "outline wide")).join("")}${jump(0, "查看关联周报")}`,
+      `<div class="big">周报使用${s.pref}</div><p>来自运营周报会话 · 长期偏好</p>${form("memory",field("输入偏好，例如「以后周报用列表」","pref","","maxlength=60")+submit("检查并写入"))}${["周报使用" + s.pref, "用" + s.pref + "展示周报", "周报改用" + (s.pref === "列表" ? "表格" : "列表")].map((t, i) => button(t + "　→", "mem " + i, "outline wide")).join("")}${jump(0, "查看关联周报")}`,
     ) +
     panel(
       "写入决策",
@@ -274,10 +291,8 @@ function trace() {
       ]) + button(["中止任务", "从检查点续跑", "重新运行"][n], "trace"),
     ) +
     panel(
-      "事件流 · SSE",
-      `<pre>01  主任务    创建计划
-02  知识库    已返回结果
-03  日志工具  开始检索${n ? "\n04  主任务    发出取消信号\n05  子任务    释放资源，保存进度" : ""}${n === 2 ? "\n06  日志工具  从检查点恢复\n07  主任务    汇总回复" : ""}</pre>${jump(7, "返回会话")}`,
+      "任务事件 · 第 " + taskPlan().id + " 次执行",
+      `<pre>${taskPlan().events.map((v,i)=>String(i+1).padStart(2,"0")+"  "+safe(v)).join("\n")}</pre>${jump(7,"返回会话")}`,
     )
   );
 }
@@ -316,7 +331,7 @@ function video() {
     `<article class="span"><div class="row wrap"><h3>湖畔假日酒店 · 15 秒短片</h3><div class="space"></div>${jump(5, "更换首镜素材")}</div>${form("script", `<div class="gallery">${[s.photo, 5, 1].map((id, j) => `<div>${imageCard(id, `0${j + 1}　${photoNames[id]} ${badge(s.dirty?.includes(j) ? "待生成" : j === 2 && s.timeout !== false ? "生成超时" : s.reused?.includes(j) ? "已复用" : "已完成")}`)}${field(j * 5 + " – " + (j + 1) * 5 + " 秒 · 旁白", "line" + j, s.script[j], 'maxlength="60"')}</div>`).join("")}</div>` + submit("保存分镜修改"))}</article>` +
     panel(
       "生成与审核",
-      `<p>${s.dirty?.length ? "仅重做有修改或失败的分镜，保留其他结果。" : ["早餐镜头超时，前两段已保存。", "全部分镜就绪，等待审核。", "审核已通过，分镜清单可供下载。"][s.video]}</p><div class="row wrap">${s.video === 2 ? button("下载分镜清单", "story") : s.video === 1 ? button("审核通过", "approve") : button(s.dirty?.length ? "生成待处理分镜" : "仅重试失败分镜", "retry")}${s.video === 1 ? button("退回早餐镜头", "reject", "outline") : ""}${button("模拟第三镜超时", "fail", "outline")}</div>`,
+      `<p>${s.dirty?.length ? "仅重做有修改或失败的分镜，保留其他结果。" : ["早餐镜头超时，前两段已保存。", "全部分镜就绪，等待审核。", "审核已通过，分镜清单可供下载。"][s.video]}</p><div class="row wrap">${s.video === 2 ? button("下载分镜清单", "story")+button("下载 SRT 字幕","srt","outline") : s.video === 1 ? button("审核通过", "approve") : button(s.dirty?.length ? "生成待处理分镜" : "仅重试失败分镜", "retry")}${s.video === 1 ? button("退回早餐镜头", "reject", "outline") : ""}${button("模拟第三镜超时", "fail", "outline")}</div>`,
     ) +
     panel(
       "任务快照",
@@ -333,26 +348,13 @@ function video() {
   );
 }
 function pending() {
-  return [
-    ...new Set([
-      ...(state.dirty || []),
-      ...(state.timeout === false ? [] : [2]),
-    ]),
-  ];
+  return Ctrip.pending(state);
 }
 function assets() {
-  const s = state,
-    score = [
-      [98, 30, 65, 49, 91, 60],
-      [42, 99, 53, 45, 69, 72],
-      [54, 74, 67, 97, 76, 88],
-    ][s.theme];
-  return `<article class="span"><div class="row wrap">${choices(["湖景", "早餐", "亲子"], "theme", s.theme)}<div class="space"></div>${jump(4, "查看视频分镜")}</div><p>当前首镜 · ${photoNames[s.photo]}　选择新素材后需重新生成首镜。</p><div class="gallery">${score
-    .map((v, i) => ({
-      i,
-      n: Math.round(0.7 * v + 0.3 * [96, 94, 91, 92, 89, 90][i]),
-    }))
-    .sort((a, b) => b.n - a.n)
+  const s = state;
+  const results = Ctrip.rank(s.theme,s.query || "");
+  const search = form("find",`<input type="search" name="query" maxlength="40" aria-label="搜索素材" placeholder="搜索素材，如 泳池 夜景" value="${safe(s.query||"")}">`+submit("搜索素材")) + (s.query?button("清空筛选","clearQuery","outline"):"");
+  return `<article class="span"><div class="row wrap">${choices(["湖景", "早餐", "亲子"], "theme", s.theme)}<div class="space"></div>${jump(4, "查看视频分镜")}</div><p>当前首镜 · ${photoNames[s.photo]}　选择新素材后需重新生成首镜。</p>${search}${results.length?"":"<p>没有匹配的素材，请更换关键词。</p>"}<div class="gallery">${results
     .map(
       ({ i, n }) =>
         `<div>${imageCard(i, photoNames[i] + "　" + n + " 分")}${button(s.photo === i ? "✓ 已选用" : "用作首镜", "photo " + i, s.photo === i ? "action" : "outline")}</div>`,
@@ -454,12 +456,12 @@ function tasks() {
       .join("") || "<p>此分类下没有任务。</p>"
   }</article>`;
 }
-function download(name, text) {
+function download(name, text, extension=".txt") {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([text], { type: "text/plain;charset=utf-8" }),
   );
-  a.download = name + ".txt";
+  a.download = name + extension;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -472,7 +474,7 @@ let online =
 const requests = new WeakMap();
 function modeBar(chat) {
   if (!localServer)
-    return "<em>离线演示 · 运行 start-deepseek.bat 可使用 DeepSeek</em>";
+    return "<em>本地规则演示 · DeepSeek 对话版可从项目源码页下载</em>";
   return (
     choices(["本地演示", "DeepSeek"], "mode", Number(online)) +
     (online
@@ -558,6 +560,13 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
   switch (f.dataset.form) {
+    case "memory":
+      save(setPreference(d.pref));
+      break;
+    case "find":
+      s.query=d.query.trim();
+      draw();
+      break;
     case "report":
       if (+d.buy > +d.reach) {
         f.elements.buy.setCustomValidity("成交人数不能超过触达人数");
@@ -581,8 +590,7 @@ document.addEventListener("submit", (e) => {
         .filter((i) => i >= 0);
       if (changed.length) {
         s.script = Object.values(d);
-        s.dirty = [...new Set([...(s.dirty || []), ...changed])];
-        s.video = 0;
+        Ctrip.edit(s);
       }
       save(
         changed.length
@@ -652,25 +660,20 @@ document.addEventListener("click", (e) => {
       );
       return;
     case "mem":
-      if (i === 2) s.pref = s.pref === "列表" ? "表格" : "列表";
-      msg =
-        [
-          "MD5 命中，跳过重复写入",
-          "相似表达已合并，保留原偏好",
-          "已写入新偏好，旧值已移除",
-        ][i] +
-        " · " +
-        s.pref;
-      s.mem.unshift(msg);
+      msg = setPreference(["周报使用"+s.pref, "用"+s.pref+"展示周报", "周报改用"+(s.pref==="列表"?"表格":"列表")][i]);
       break;
-    case "trace":
-      s.trace = (s.trace + 1) % 3;
-      msg = [
-        "已重新开始排障",
-        "已中止并释放子任务资源",
-        "已从检查点续跑，跳过知识库查询",
-      ][s.trace];
+    case "trace": {
+      const plan = taskPlan();
+      s.plan = Dewu.advance(plan, {running:"stop",paused:"resume",done:"restart"}[plan.phase]);
+      if(plan.phase==="paused") s.plan = Dewu.advance(s.plan,"finish");
+      s.trace = {running:0,paused:1,done:2}[s.plan.phase];
+      msg = s.plan.events.at(-1);
       break;
+    }
+    case "clearQuery":
+      s.query="";
+      draw();
+      return;
     case "plan":
       s.arrival = i ? "10:30" : "09:45";
       msg = "到达时间已调整为 " + s.arrival;
@@ -681,22 +684,17 @@ document.addEventListener("click", (e) => {
     case "photo":
       if (i === s.photo) return;
       s.photo = i;
-      s.video = 0;
-      s.dirty = [...new Set([0, ...(s.dirty || [])])];
+      Ctrip.edit(s);
       msg = "首镜已更换为「" + photoNames[i] + "」";
       break;
-    case "retry":
-      s.reused = [0, 1, 2].filter((j) => !pending().includes(j));
-      msg =
-        "生成 " +
-        pending().length +
-        " 镜，复用 " +
-        s.reused.length +
-        " 镜，已送审";
-      s.timeout = false;
-      s.dirty = [];
-      s.video = 1;
+    case "retry": {
+      const changed = Ctrip.retry(s);
+      msg = "生成 " + changed.length + " 镜，复用 " + s.reused.length + " 镜，已送审";
       break;
+    }
+    case "srt":
+      if(s.video===2) download("酒店短片",Ctrip.subtitles(s.script),".srt");
+      return;
     case "approve":
       s.video = 2;
       msg = "审核已通过，仅保存在本地";
@@ -731,6 +729,7 @@ document.addEventListener("click", (e) => {
     case "reset":
       if (!confirm("清除当前浏览器内的全部演示记录、会话及分镜修改？")) return;
       state = empty();
+      Ctrip.restore(state);
       taskFilter = 0;
       break;
   }
